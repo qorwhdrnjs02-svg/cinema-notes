@@ -1,0 +1,89 @@
+@use "./variables.scss" as *;
+
+// 한글을 읽기 편하게 다듬는다.
+// 단어 중간에서 줄을 끊지 않는다.
+body {
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+
+// 본문: 줄 간격과 문단·불릿 사이를 넓힌다.
+article {
+  line-height: 1.85;
+
+  p {
+    margin: 0.95rem 0;
+  }
+
+  ul,
+  ol {
+    padding-left: 1.35rem;
+  }
+
+  li {
+    margin: 0.55rem 0;
+  }
+
+  h2 {
+    margin-top: 2.4rem;
+  }
+
+  h3 {
+    margin-top: 1.8rem;
+  }
+
+  table {
+    line-height: 1.6;
+  }
+
+  th,
+  td {
+    padding: 0.5rem 0.75rem;
+  }
+
+  // 그림은 화면 밖에 있어도 자리를 차지하게 한다 (기본값은 스크롤할 때 글이 밀린다).
+  img {
+    border-radius: 6px;
+    height: auto;
+    content-visibility: visible;
+  }
+
+  iframe {
+    display: block;
+    max-width: 100%;
+    margin: 1.3rem 0;
+  }
+
+  hr {
+    margin: 2.2rem 0 1.2rem;
+  }
+}
+
+// 상자(요지, 내 필기에서, 걸렸던 곳)
+.callout {
+  line-height: 1.8;
+  margin: 1.4rem 0;
+}
+
+// 긴 수식: 위아래로 숨을 주고, 좁은 화면에서는 조금 줄인다. 넘치면 옆으로 밀어 본다.
+.katex-display {
+  display: block;
+  margin: 1.2rem 0;
+  padding: 0.5rem 0;
+}
+
+@media (max-width: 800px) {
+  .katex-display {
+    font-size: 0.9em;
+  }
+}
+
+// 과목·단원 폴더 쪽: Quartz가 붙이는 목록은 고친 날짜 순이라 순서가 뒤섞인다.
+// tools/build_index.py가 index.md에 수업 순서대로 적은 목차만 보이게 하고,
+// 탐색기 순서용으로 붙인 `과목/지도` 태그도 감춘다.
+.center:has(article.folder-toc) {
+  .page-listing,
+  .page-header .tags {
+    display: none;
+  }
+}

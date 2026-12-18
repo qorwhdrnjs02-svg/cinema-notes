@@ -1,0 +1,50 @@
+# 영화 노트 사이트 설정. Quartz 기본값에서 바꾼 것만 적는다. (물리 노트의 설정을 옮겨 왔다.)
+extends: default
+configuration:
+  pageTitle: 영화 노트
+  locale: ko-KR
+  analytics: null
+  baseUrl: qorwhdrnjs02-svg.github.io/cinema-notes
+  theme:
+    typography:
+      header: Noto Sans KR
+      body: Noto Sans KR
+      code: IBM Plex Mono
+plugins:
+  - source: "@quartz-community/og-image"
+    enabled: false
+  - source: "@quartz-community/cname"
+    enabled: false
+  - source: "@quartz-community/explorer"
+    options:
+      folderDefaultState: collapsed
+      # 태그가 없는 항목은 뒤로 간다. 리스트 폴더와 개념 폴더에는 index.md로 태그를 붙인다.
+      sort:
+        - { by: folder, direction: desc }
+        - { by: tag, firstTagOnly: true }
+        - title
+  - source: "@quartz-community/note-properties"
+    options:
+      hidePropertiesView: true
+  # 그래프: 태그 점을 빼고(폴더 구조와 겹친다), 이름이 바로 보이게 하고, 점 사이를 넓힌다.
+  - source: "@quartz-community/graph"
+    options:
+      localGraph:
+        showTags: false
+        repelForce: 0.8
+        linkDistance: 40
+        opacityScale: 4
+      globalGraph:
+        showTags: false
+        enableRadial: false
+        repelForce: 1.2
+        centerForce: 0.3
+        linkDistance: 50
+        opacityScale: 2
+  - source: "@quartz-community/tag-list"
+    enabled: true
+  - source: "@quartz-community/footer"
+    options:
+      links:
+        GitHub: null
+        Discord Community: null

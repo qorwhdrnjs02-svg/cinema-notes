@@ -1,0 +1,6 @@
+public/
+.quartz-cache/
+node_modules/
+.DS_Store
+content/.obsidian/workspace*.json
+content/.trash/
