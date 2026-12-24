@@ -139,4 +139,102 @@ for name, flat_notes in FLAT:
     lines += [f"- [[{title}]]: {summary}" if summary else f"- [[{title}]]" for title, summary in flat_notes]
     write_if_changed(os.path.join(CONTENT, name, "index.md"), "\n".join(lines) + "\n")
 
-print(f"노트 {count}개를 적었다. 리스트 {len(LISTS)}개와 폴더 {len(FLAT)}개의 목차를 고쳤다.")
+
+
+# ---- 연표 그림 ----
+# 리스트의 지도 노트(영화, 연도, 나라, 본 날)와 연표 노트의 "영향 관계" 목록을 읽어서
+# content/widgets/timeline.htm을 만든다. 틀은 tools/timeline_template.htm이다.
+import json
+
+EUROPE = "프랑스 이탈리아 독일 서독 영국 소련 스웨덴 스페인 헝가리 그리스 벨기에 스위스 포르투갈".split()
+ASIA = "일본 중국 대만 홍콩 인도 필리핀 이란 태국".split()
+LANE_FIX = {"와호장룡": 2}  # 나라 표기는 미국/대만이지만 화어권 영화이다.
+
+
+def lane_of(title, country):
+    if title in LANE_FIX:
+        return LANE_FIX[title]
+    first = country.split("/")[0]
+    if first == "한국":
+        return 3
+    if first in ASIA:
+        return 2
+    if first in EUROPE:
+        return 1
+    return 0  # 미국과 중남미
+
+
+def plain(text):
+    return text.replace("[[", "").replace("]]", "").strip()
+
+
+def note_href(title):
+    for folder, _, files in os.walk(CONTENT):
+        if title + ".md" in files:
+            rel = os.path.relpath(os.path.join(folder, title), CONTENT)
+            return "../" + rel.replace(os.sep, "/").replace(" ", "-")
+    return ""
+
+
+def build_timeline(list_name):
+    map_path = os.path.join(CONTENT, list_name, f"{list_name} 지도.md")
+    edge_path = os.path.join(CONTENT, list_name, f"{list_name} 연표.md")
+    template = os.path.join(ROOT, "tools", "timeline_template.htm")
+    if not (os.path.exists(map_path) and os.path.exists(edge_path) and os.path.exists(template)):
+        return None
+    films, section = [], ""
+    for row in open(map_path, encoding="utf-8").read().splitlines():
+        m = re.match(r"## (\d+ .+)", row)
+        if m:
+            section = m.group(1)
+            continue
+        m = re.match(r"(\d+)\. (.+) \(([^()]+)\)(.*)$", row)
+        if not m:
+            continue
+        number, raw_title, inside, rest = int(m.group(1)), m.group(2), m.group(3), m.group(4)
+        fields = [x.strip() for x in inside.split(", ")]
+        year_at = next(i for i, x in enumerate(fields) if re.match(r"\d{4}", x))
+        country = fields[year_at + 1] if len(fields) > year_at + 1 else "한국"
+        full = plain(raw_title)
+        short = full.split(":")[0].split(";")[0].strip()
+        seen = re.search(r"· (\d{4}-\d{2}-\d{2})", rest)
+        watched = raw_title.startswith("[[")
+        films.append({
+            "n": number, "t": short, "full": full, "d": ", ".join(fields[:year_at]),
+            "y": int(fields[year_at][:4]), "y2": fields[year_at], "c": country,
+            "lane": lane_of(short, country), "sec": section,
+            "w": (seen.group(1) if seen else "본 영화") if watched else "",
+            "href": note_href(short) if watched else "",
+        })
+    by_title = {f["t"]: f["n"] for f in films}
+    by_number = {f["n"]: f for f in films}
+    edges, problems = [], []
+    for row in open(edge_path, encoding="utf-8").read().splitlines():
+        m = re.match(r"- (.+?) → (.+?) · (직접|계보): (.+)$", row)
+        if not m:
+            continue
+        a, b = plain(m.group(1)), plain(m.group(2))
+        if a not in by_title or b not in by_title:
+            problems.append(f"연표의 영향 관계에 지도에 없는 제목이 있다: {a} → {b}")
+            continue
+        if by_number[by_title[a]]["y"] > by_number[by_title[b]]["y"]:
+            problems.append(f"연표의 영향 관계에서 앞뒤 연도가 뒤집혔다: {a} → {b}")
+        edges.append({"a": by_title[a], "b": by_title[b], "k": m.group(3), "r": m.group(4).strip()})
+    data = json.dumps({"films": films, "edges": edges}, ensure_ascii=False, separators=(",", ":"))
+    html = open(template, encoding="utf-8").read()
+    head, _, tail = html.partition("/*DATA*/")
+    _, _, tail = tail.partition("/*DATA*/")
+    os.makedirs(os.path.join(CONTENT, "widgets"), exist_ok=True)
+    write_if_changed(os.path.join(CONTENT, "widgets", "timeline.htm"), head + data.replace("</", "<\\/") + tail)
+    return len(films), len(edges), problems
+
+
+timeline_report = ""
+for name, _ in LISTS:
+    result = build_timeline(name)
+    if result:
+        timeline_report = f" 연표에 영화 {result[0]}편과 영향 관계 {result[1]}개를 넣었다."
+        for problem in result[2]:
+            print("확인:", problem)
+
+print(f"노트 {count}개를 적었다. 리스트 {len(LISTS)}개와 폴더 {len(FLAT)}개의 목차를 고쳤다.{timeline_report}")
